@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гача-план</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f3f8; --card:#ffffff; --ink:#1d1b2e; --muted:#6a6780; --line:#e1deec; --accent:#5b3fd1; --accent-soft:#ece7ff;
+  --ok:#1f8a5b; --warn:#b7791f;
+  --f-body:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-head:'Unbounded','Onest',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f0e1a; --card:#181729; --ink:#ecebf7; --muted:#9a97b5; --line:#2a2842; --accent:#9b86ff; --accent-soft:#272250;
+    --ok:#4cc790; --warn:#e3b04b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f0e1a; --card:#181729; --ink:#ecebf7; --muted:#9a97b5; --line:#2a2842; --accent:#9b86ff; --accent-soft:#272250;
+  --ok:#4cc790; --warn:#e3b04b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+h1,h2,h3{text-wrap:balance;margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;flex-direction:column;gap:6px}
+.top h1{font-family:var(--f-head);font-size:26px;letter-spacing:-.02em}
+.top p{margin:0;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.sec-h{font-family:var(--f-head);font-size:15px;margin-bottom:12px;letter-spacing:-.01em}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.pill.est{color:var(--warn);border-color:var(--warn)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+</style>
+<main class="wrap">
+  <header class="top">
+    <h1>Гача-план</h1>
+    <p id="todayLine">Загрузка даты…</p>
+  </header>
+
+  <section class="card" id="focusCard" aria-labelledby="focusH">
+    <h2 class="sec-h" id="focusH">Сегодня</h2>
+    <div id="focusBody"></div>
+  </section>
+</main>
+
+<style>
+.focus{display:flex;flex-direction:column;gap:14px}
+.focus-main{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:var(--accent-soft)}
+.focus-main .dot{width:14px;height:14px;margin-top:6px}
+.focus-main b{display:block;font-size:20px;font-family:var(--f-head);letter-spacing:-.02em;line-height:1.25}
+.focus-main span{color:var(--muted);font-size:14px}
+.check-h{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 8px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.checks label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.checks input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.checks label:has(input:checked){background:var(--accent-soft);text-decoration:line-through;color:var(--muted)}
+.progress{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.chip[aria-pressed="false"]{opacity:.55}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tl li{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tl li:first-child{border-top:0}
+.tl .when{display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.tl .when b{font-size:15px}
+.tl .when small{color:var(--muted);font-size:12px}
+.tl .what{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tl .what .g{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.tl .what .t{font-size:15px;overflow-wrap:anywhere}
+.tl .what .meta{display:flex;flex-wrap:wrap;gap:6px}
+.tl .soon b{color:var(--accent)}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+</style>
+
+<style>
+.weeks{display:grid;grid-template-columns:1fr;gap:12px}
+.week{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.week.now{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.week h3{font-size:14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.blk{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start;padding:8px 0;border-top:1px dashed var(--line)}
+.blk:first-of-type{border-top:0}
+.blk .d{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.blk .gname{display:flex;align-items:center;gap:8px;font-weight:600}
+.blk .txt{font-size:14px;color:var(--muted)}
+.blk.today{background:var(--accent-soft);border-radius:10px;padding:8px;margin:0 -8px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+</style>
+
+<style>
+.games{display:grid;grid-template-columns:1fr;gap:12px}
+.gcard{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;border-left-width:6px}
+.gcard h3{font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gcard ul{margin:0;padding-left:18px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.gcard .st{font-size:14px;font-weight:600}
+.gcard a{font-size:13px}
+.foot{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+@media (min-width:700px){.weeks,.games{grid-template-columns:1fr 1fr}.top h1{font-size:32px}}
+@media (min-width:980px){.weeks{grid-template-columns:1fr 1fr 1fr}.games{grid-template-columns:1fr 1fr 1fr}}
+</style>
+<style>
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.feed li{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0}
+.feed .h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.feed .t{font-size:15px;overflow-wrap:anywhere}
+.feed .pill.cat{color:var(--accent);border-color:var(--accent)}
+</style>
+<style>
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:9px;color:#fff;font-family:var(--f-head);font-size:10px;font-weight:700;letter-spacing:.02em;line-height:1}
+.gcard h3 .av{min-width:40px;height:40px;border-radius:12px;font-size:12px}
+.chip .av{min-width:24px;height:24px;border-radius:7px;font-size:9px}
+</style>
+
+<script>
+(function(){
+  var G = {
+    sp:{n:'Silver Palace',c:'#d2506b',link:'https://t.me/Silver_Palace_Info',
+        st:'Старт 14 декабря',
+        notes:['Серверы открываются 14.12 в 06:00 по Москве.','Баннеры 1.0, первая половина: 14.12 – 4.01 (Золушка и Алая Роза).','Версия 1.05 с новым героем Bunzen, дата пока неизвестна.']},
+    gi:{n:'Genshin Impact',c:'#2aa5b8',link:'https://t.me/vanileaks',
+        st:'7.3 выходит 16 декабря',
+        notes:['Первая половина 7.3 идёт до 5 января (по каналу), вторая примерно с 6 января.','Патч 7.4 ожидается около 27 января (оценка по 42-дневному циклу).']},
+    zzz:{n:'Zenless Zone Zero',c:'#e0a516',link:'https://t.me/vanizone',
+        st:'Данных по 3.4 нет',
+        notes:['3.3 вышел 21 октября, вторая половина закончилась 1 декабря.','Следующие патчи в расчёте по 42-дневному циклу, подтверждения в каналах не нашёл.']},
+    hsr:{n:'Honkai: Star Rail',c:'#7a68e0',link:'https://t.me/vanihsr',
+        st:'4.7 до 22 декабря',
+        notes:['Патч 4.8 выходит 22–23 декабря: коллаб с ZZZ, Astra Yao и Ellen.','Канал отдаёт в основном утечки без дат, даты взяты из новостей.']},
+    wuwa:{n:'Wuthering Waves',c:'#3d93e6',link:'https://t.me/wutheringwaves',
+        st:'4.0 выходит 22 декабря',
+        notes:['Новый регион New Federation.','Русский язык в игре обещан в 4.1.','Бонус 800 Астритов за вход нужно забрать до 31 декабря.']},
+    nte:{n:'Neverness to Everness',c:'#d85a98',link:'https://t.me/Neverness_to_EvernessRU',
+        st:'1.5 до 22 декабря',
+        notes:['Версия 1.5 вышла 11 ноября и идёт до 22 декабря.','Дата и состав 1.6 не подтверждены, следующий патч ожидается сразу после.']},
+    ananta:{n:'Ananta',c:'#e8723a',link:'https://t.me/vaniananta',
+        st:'Релиз 15 января 2027',
+        notes:['ПК, PS5, iOS и Android одновременно.','По словам разработчиков, гачи на персонажей нет, монетизация через косметику.','Более 17 млн предрегистраций.']},
+    hna:{n:'Honkai Nexus Anima',c:'#4fb06a',link:'https://t.me/vanihna',
+        st:'Релиз 1 апреля 2027',
+        notes:['Идёт предрегистрация.','За уровень 40 дают бесплатного 5★ персонажа Blade (по каналу).']},
+    ark:{n:'Arknights: Endfield',c:'#8b93a3',link:'https://t.me/vaniarks',
+        st:'Баннер Kay до 23 декабря',
+        notes:['Версия «Meeting You in the World o’Shrooms» вышла 25 ноября.','Реран Gilberta до 16.12, затем Rossi до следующей версии.','Версия 2.0 (Gypsosia и корабль Rhodes Island) выходит в новом году, дата не объявлена.']}
+  };
+  var ORDER=['sp','gi','zzz','hsr','wuwa','nte','ananta','hna','ark'];
+  var SITES={sp:'https://elementagames.com',gi:'https://hoyoverse.com',zzz:'https://hoyoverse.com',hsr:'https://hoyoverse.com',wuwa:'https://kurogames.com',nte:'https://perfectworld.com',ananta:'https://anantagame.com',hna:'https://hoyoverse.com',ark:'https://gryphline.com'};
+  ORDER.forEach(function(k){G[k].site=SITES[k];});
+
+  var EV = [
+    {g:'sp',s:'2026-12-14',t:'Запуск серверов, 06:00 МСК',c:'ok'},
+    {g:'sp',s:'2026-12-14',e:'2027-01-04',t:'Баннеры 1.0, первая половина: Золушка и Алая Роза',c:'ok'},
+    {g:'sp',s:'2026-12-14',e:'2027-02-17',t:'Ивент «Орден Истины» (задания дневника)',c:'ok'},
+    {g:'ark',s:'2026-12-16',t:'Последний день реран-баннера Gilberta, дальше Rossi',c:'ok'},
+    {g:'ark',s:'2026-12-23',t:'Последний день баннера Kay',c:'ok'},
+    {g:'gi',s:'2026-12-16',t:'Патч 7.3: два новых 5★ персонажа, первая половина баннеров',c:'ok'},
+    {g:'gi',s:'2027-01-05',t:'Конец первой половины 7.3',c:'ok'},
+    {g:'gi',s:'2027-01-06',t:'Вторая половина 7.3 (примерно)',c:'est'},
+    {g:'gi',s:'2027-01-27',t:'Патч 7.4, Праздник фонарей (оценка)',c:'est'},
+    {g:'hsr',s:'2026-12-22',t:'Конец версии 4.7',c:'ok'},
+    {g:'hsr',s:'2026-12-23',t:'Патч 4.8: коллаб с ZZZ, Astra Yao и Ellen (22.12 на NA)',c:'ok'},
+    {g:'wuwa',s:'2026-12-22',t:'Патч 4.0 «Embers of the Everbright», регион New Federation',c:'ok'},
+    {g:'wuwa',s:'2026-12-31',t:'Последний день: 800 Астритов за вход (120M загрузок)',c:'ok'},
+    {g:'nte',s:'2026-12-22',t:'Конец версии 1.5',c:'ok'},
+    {g:'nte',s:'2026-12-23',t:'Патч 1.6 (оценка, не подтверждён)',c:'est'},
+    {g:'zzz',s:'2027-01-13',t:'Следующий патч ZZZ (расчёт по циклу, проверь)',c:'est'},
+    {g:'ananta',s:'2027-01-15',t:'Глобальный релиз Ananta',c:'ok'},
+    {g:'hna',s:'2027-04-01',t:'Релиз Honkai Nexus Anima',c:'ok'}
+  ];
+
+  var WEEKS = [
+    {s:'2026-12-14',note:'Запуск Silver Palace и патч Genshin 7.3.',b:[
+      {d:[0,1],g:'sp',t:'Запуск: пролог, стартовые награды, первые прокрутки'},
+      {d:[2],g:'gi',t:'Патч 7.3: забрать награды, начать сюжет'},
+      {d:[3,4,5],g:'sp',t:'Золушка и Алая Роза, ивент «Орден Истины»'},
+      {d:[6],g:'*',t:'День сброса: недельные награды во всех играх'}]},
+    {s:'2026-12-21',note:'Самая тяжёлая неделя: три патча подряд. Остальные игры держи на минимуме.',b:[
+      {d:[0],g:'ark',t:'Endfield: баннер Kay уходит 23.12, закрыть ивенты'},
+      {d:[1],g:'wuwa',t:'Патч 4.0: новый регион и награды'},
+      {d:[2,3],g:'hsr',t:'Патч 4.8 и коллаб с ZZZ'},
+      {d:[4,5],g:'nte',t:'Конец 1.5 и новый патч'},
+      {d:[6],g:'*',t:'День сброса'}]},
+    {s:'2026-12-28',note:'Не забудь 800 Астритов в Wuwa до 31.12 и баннеры Silver Palace до 4.01.',b:[
+      {d:[0,1],g:'wuwa',t:'Новый регион 4.0, бонус за вход до 31.12'},
+      {d:[2,3],g:'gi',t:'Первая половина 7.3, закрыть ивенты до 5.01'},
+      {d:[4,5],g:'sp',t:'Баннеры 1.0 уходят 4.01'},
+      {d:[6],g:'*',t:'День сброса'}]},
+    {s:'2027-01-04',note:'Genshin 7.3, вторая половина.',b:[
+      {d:[0],g:'sp',t:'Последний день баннеров первой половины'},
+      {d:[1,2],g:'gi',t:'Вторая половина 7.3'},
+      {d:[3,4],g:'hsr',t:'Патч 4.8, сюжет и ивенты'},
+      {d:[5],g:'wuwa',t:'Контент 4.0'},
+      {d:[6],g:'*',t:'День сброса, подготовка к Ananta'}]},
+    {s:'2027-01-11',note:'Ananta выходит в пятницу, 15 января.',b:[
+      {d:[0,1],g:'nte',t:'Новый патч NTE'},
+      {d:[2,3],g:'zzz',t:'Следующий патч ZZZ (дата в расчёте)'},
+      {d:[4,5],g:'ananta',t:'Релиз: пролог и начало открытого мира'},
+      {d:[6],g:'*',t:'День сброса'}]},
+    {s:'2027-01-18',note:'Первые недели новой игры самые щедрые на награды.',b:[
+      {d:[0,1,2,3],g:'ananta',t:'Основная игра: сюжет, стартовые ивенты'},
+      {d:[4],g:'gi',t:'Подготовка к 7.4'},
+      {d:[5],g:'ananta',t:'Длинная сессия'},
+      {d:[6],g:'*',t:'День сброса'}]},
+    {s:'2027-01-25',note:'7.4 в Genshin ожидается около 27 января.',b:[
+      {d:[0,1],g:'ananta',t:'Продолжение сюжета'},
+      {d:[2,3],g:'gi',t:'Патч 7.4 и Праздник фонарей (дата в оценке)'},
+      {d:[4,5],g:'ananta',t:'Ивенты и открытый мир'},
+      {d:[6],g:'*',t:'День сброса'}]}
+  ];
+
+  var MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  var DAYN=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+  var DS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  function pd(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+  function fd(d){return d.getDate()+' '+MON[d.getMonth()];}
+  function dayMs(){return 86400000;}
+  function mid(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+  function diff(a,b){return Math.round((mid(a)-mid(b))/dayMs());}
+  function wdi(d){return (d.getDay()+6)%7;}
+  function dayLabel(arr){
+    if(arr.length===1) return DS[arr[0]];
+    var ok=true,i; for(i=1;i<arr.length;i++){ if(arr[i]!==arr[i-1]+1) ok=false; }
+    return ok? DS[arr[0]]+'–'+DS[arr[arr.length-1]] : arr.map(function(x){return DS[x];}).join(', ');
+  }
+  function plural(n){var m=n%10,h=n%100; if(h>10&&h<15) return 'дней'; if(m===1) return 'день'; if(m>1&&m<5) return 'дня'; return 'дней';}
+  var INI={sp:'SP',gi:'GI',zzz:'ZZZ',hsr:'HSR',wuwa:'WW',nte:'NTE',ananta:'AN',hna:'HNA',ark:'EF'};
+  function dotHtml(g){return g==='*'?'<span class="dot" style="background:var(--accent)"></span>':'<span class="av" style="background:'+G[g].c+'" aria-hidden="true">'+INI[g]+'</span>';}
+  function gname(g){return g==='*'?'Все игры':G[g].n;}
+  function el(id){return document.getElementById(id);}
+
+  var NOW=new Date(), TODAY=mid(NOW);
+
+  el('todayLine').textContent='Сегодня '+DAYN[NOW.getDay()]+', '+fd(NOW)+' '+NOW.getFullYear()+'. Данные собраны 13 декабря 2026.';
+
+  function currentWeekIndex(){
+    for(var i=0;i<WEEKS.length;i++){var s=pd(WEEKS[i].s),dd=diff(TODAY,s); if(dd>=0&&dd<=6) return i;}
+    return -1;
+  }
+  function currentBlock(){
+    var wi=currentWeekIndex(); if(wi<0) return null;
+    var w=WEEKS[wi], wd=wdi(TODAY);
+    for(var j=0;j<w.b.length;j++){ if(w.b[j].d.indexOf(wd)>-1) return w.b[j]; }
+    return null;
+  }
+
+  var KEY='gp-daily-'+TODAY.getFullYear()+'-'+(TODAY.getMonth()+1)+'-'+TODAY.getDate();
+  function loadChecks(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):{};}catch(e){return {};}}
+  function saveChecks(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+  var checks=loadChecks();
+
+  function renderFocus(){
+    var b=currentBlock(), html='<div class="focus">';
+    if(b){
+      html+='<div class="focus-main">'+dotHtml(b.g)+'<div><b>'+gname(b.g)+'</b><span>'+b.t+'</span></div></div>';
+    } else if(diff(TODAY,pd(WEEKS[0].s))<0){
+      html+='<div class="focus-main">'+dotHtml('sp')+'<div><b>Завтра старт плана: Silver Palace</b><span>Сегодня можно скачать клиент заранее и закрыть дела в других играх.</span></div></div>';
+    } else {
+      html+='<div class="focus-main"><div><b>План на эту дату не заполнен</b><span>Расписание покрывает 14 декабря 2026 – 31 января 2027. Дальше добавлю по запросу.</span></div></div>';
+    }
+    html+='<div><p class="check-h">Ежедневный минимум, 10–15 минут на игру</p><div class="checks">';
+    ORDER.forEach(function(k){
+      html+='<label><input type="checkbox" data-k="'+k+'"'+(checks[k]?' checked':'')+'>'+dotHtml(k)+'<span>'+G[k].n+'</span></label>';
+    });
+    html+='</div><div class="progress" id="prog"></div></div></div>';
+    el('focusBody').innerHTML=html;
+    updateProg();
+  }
+  function updateProg(){
+    var n=ORDER.filter(function(k){return checks[k];}).length;
+    el('prog').textContent='Сделано: '+n+' из '+ORDER.length;
+  }
+  el('focusBody').addEventListener('change',function(ev){
+    var t=ev.target; if(t&&t.getAttribute&&t.getAttribute('data-k')){checks[t.getAttribute('data-k')]=t.checked;saveChecks(checks);updateProg();}
+  });
+  renderFocus();
+
+  var CATS={banner:'Баннеры',leak:'Сливы',event:'Ивенты',patch:'Обновления',stream:'Стримы',code:'Промокоды и награды',news:'Новости',collab:'Коллабы'};
+  var CH={sp:'Silver_Palace_Info',gi:'vanileaks',zzz:'vanizone',hsr:'vanihsr',wuwa:'wutheringwaves',nte:'Neverness_to_EvernessRU',ananta:'vaniananta',hna:'vanihna',ark:'vaniarks'};
+  var FEED=[
+    {g:'sp',c:'patch',t:'Предзагрузка открыта: ПК с официального сайта, мобильные и PS5 в магазинах приложений',p:545},
+    {g:'sp',c:'banner',t:'Баннеры первой половины 1.0 идут 14.12 – 4.01. Гарант героя на 100 круток, оружия на 80, базовый шанс 5★ 0,4%',p:546},
+    {g:'sp',c:'event',t:'Ивент «Орден Истины»: 14.12 – 17.02, награды за задания дневника',p:542},
+    {g:'sp',c:'event',t:'Офлайн-ивент «Case No. 0: Guests from Silvernia» в России 13.12',p:543},
+    {g:'sp',c:'news',t:'Расписание контента: в 1.0 Золушка и Алая Роза, в 1.05 Bunzen',p:551},
+    {g:'sp',c:'news',t:'Скин Золушки и Пегас будут в гаче, цена пока неизвестна',p:548},
+    {g:'sp',c:'collab',t:'Диалог продюсера Silver Palace и Йоко Таро (NieR: Automata)',p:555},
+    {g:'gi',c:'leak',t:'7.4: слив навыков и описаний Pin Mo (5★ Гидро, копьё) и Qing Ping (4★ Крио, катализатор)'},
+    {g:'gi',c:'leak',t:'7.4: полные анимации и геймплей Pin Mo и Qing Ping'},
+    {g:'gi',c:'news',t:'Подсчёт примогемов за первую половину 7.3 (16.12 – 5.01)'},
+    {g:'hsr',c:'collab',t:'Патч 4.8: коллаб с ZZZ, в баннерах Astra Yao и Ellen'},
+    {g:'hsr',c:'stream',t:'На последней Special Program показали анонс версии 5.0'},
+    {g:'wuwa',c:'code',t:'Три промокода по 100 Астритов с материалами, действовали 2 дня',p:6103},
+    {g:'wuwa',c:'news',t:'800 Астритов за 120 млн загрузок: забрать входом в игру до 31.12',p:6104},
+    {g:'wuwa',c:'news',t:'Русский язык в игре придёт в 4.1, подтверждено на стриме',p:6101},
+    {g:'wuwa',c:'event',t:'Началась вторая стадия веб-ивента с Астритами',p:6107},
+    {g:'wuwa',c:'stream',t:'Превью-стрим версии 4.0 прошёл 11.12',p:6085},
+    {g:'wuwa',c:'collab',t:'По заголовку новостей в 4.0 вернётся коллаб Cyberpunk: Edgerunners (проверь детали)'},
+    {g:'wuwa',c:'news',t:'Игра в финале Players’ Choice на The Game Awards',p:6094},
+    {g:'ananta',c:'news',t:'Новый официальный трейлер',p:339},
+    {g:'ananta',c:'leak',t:'Бета: разные скины',p:349},
+    {g:'hna',c:'news',t:'Релиз 1 апреля 2027, открыта предрегистрация. Бесплатный 5★ Blade за уровень 40',p:542},
+    {g:'hna',c:'leak',t:'Рендеры новых персонажей из беты',p:544},
+    {g:'hna',c:'leak',t:'Blade верхом на анимах (бета)',p:546},
+    {g:'hna',c:'leak',t:'Геймплей финального закрытого бета-теста',p:528},
+    {g:'hna',c:'event',t:'Официальный контент «Orange Season» с Gloria, сроки не указаны',p:541},
+    {g:'ark',c:'code',t:'Компенсация: 3000 Орундума, по 1000 в день 12–14.12',p:1261},
+    {g:'ark',c:'stream',t:'Промо-трейлер версии 2.0 показан на The Game Awards 2026',p:1251},
+    {g:'ark',c:'collab',t:'Коллаб с фильмом «Блуждающая Земля 3»: ивенты, локации и декор в игре',p:1246},
+    {g:'ark',c:'collab',t:'Коллаб с Pizza-La в Японии',p:1245},
+    {g:'ark',c:'news',t:'Endfield номинирован на Best Mobile Game на The Game Awards 2026',p:1261}
+  ];
+
+  window.__G=G; window.__EV=EV; window.__WEEKS=WEEKS; window.__ORDER=ORDER; window.__FEED=FEED; window.__CATS=CATS; window.__CH=CH;
+  window.__F={TODAY:TODAY,pd:pd,fd:fd,diff:diff,wdi:wdi,dayLabel:dayLabel,plural:plural,dotHtml:dotHtml,gname:gname,weekIdx:currentWeekIndex};
+})();
+</script>
+
+<main class="wrap" id="rest" style="padding-top:0">
+  <section class="card" aria-labelledby="tlH">
+    <h2 class="sec-h" id="tlH">Ближайшие даты</h2>
+    <div class="chips" id="chips" role="group" aria-label="Фильтр по играм"></div>
+    <ul class="tl" id="tl"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="fdH">
+    <h2 class="sec-h" id="fdH">Новости и сливы из каналов</h2>
+    <div class="chips" id="catChips" role="group" aria-label="Фильтр по темам"></div>
+    <ul class="feed" id="feed"></ul>
+    <p class="note">Фильтр по играм общий с блоком «Ближайшие даты». Розыгрыши скрыты. Каналы не показывают дату постов, поэтому ленту ведём по порядку чтения. Кнопка «Пост» открывает сообщение в Telegram.</p>
+  </section>
+
+  <section class="card" aria-labelledby="wkH">
+    <h2 class="sec-h" id="wkH">План по неделям</h2>
+    <div class="weeks" id="weeks"></div>
+    <p class="note">План рекомендательный: главная игра выбрана по срокам патчей и дедлайнам. В остальные игры заходи на минимум каждый день.</p>
+  </section>
+
+  <section class="card" aria-labelledby="gmH">
+    <h2 class="sec-h" id="gmH">По играм</h2>
+    <div class="games" id="games"></div>
+  </section>
+
+  <section class="card foot" aria-labelledby="ftH">
+    <h2 class="sec-h" id="ftH">Как читать эту страницу</h2>
+    <span><span class="pill ok">по источнику</span> дата есть в канале, на вики или в новостях.</span>
+    <span><span class="pill est">оценка</span> посчитано по 42-дневному циклу патчей, нужно проверить.</span>
+    <span>Каналы показывают только время постов, без дат, а часть страниц пришла из кэша. Поэтому даты патчей я сверял с новостными сайтами. Время запусков зависит от сервера, возможен сдвиг на день.</span>
+    <span>Чтобы обновить страницу, напиши мне «обнови план», я перечитаю каналы и пересоберу данные.</span>
+  </section>
+</main>
+
+<script>
+(function(){
+  var DOT=window.__F.dotHtml, CATS=window.__CATS, FEED=window.__FEED, CH=window.__CH, G=window.__G, EV=window.__EV, WEEKS=window.__WEEKS, ORDER=window.__ORDER, F=window.__F;
+  if(!G){ return; }
+  var TODAY=F.TODAY, active={};
+  ORDER.forEach(function(k){active[k]=true;});
+
+  function renderChips(){
+    var h='';
+    ORDER.forEach(function(k){
+      h+='<button type="button" class="chip" data-k="'+k+'" aria-pressed="'+(active[k]?'true':'false')+'">'+DOT(k)+G[k].n+'</button>';
+    });
+    document.getElementById('chips').innerHTML=h;
+  }
+  function when(ev){
+    var s=F.pd(ev.s), e=ev.e?F.pd(ev.e):null, ds=F.diff(s,TODAY);
+    if(e){
+      var de=F.diff(e,TODAY);
+      if(ds<=0) return {k:'<b>идёт</b>',sub:'до '+F.fd(e)+', ещё '+de+' '+F.plural(de),soon:de<=3};
+      return {k:'<b>'+F.fd(s)+'</b>',sub:ds===1?'завтра':'через '+ds+' '+F.plural(ds),soon:ds<=3};
+    }
+    if(ds===0) return {k:'<b>сегодня</b>',sub:F.fd(s),soon:true};
+    if(ds===1) return {k:'<b>завтра</b>',sub:F.fd(s),soon:true};
+    return {k:'<b>'+F.fd(s)+'</b>',sub:'через '+ds+' '+F.plural(ds),soon:ds<=3};
+  }
+  function renderTl(){
+    var items=EV.filter(function(ev){
+      if(!active[ev.g]) return false;
+      var end=F.pd(ev.e||ev.s);
+      if(F.diff(end,TODAY)<0) return false;
+      if(F.diff(F.pd(ev.s),TODAY)>120) return false;
+      return true;
+    }).sort(function(a,b){
+      var ka=Math.max(0,F.diff(F.pd(a.s),TODAY)), kb=Math.max(0,F.diff(F.pd(b.s),TODAY));
+      if(ka!==kb) return ka-kb;
+      return F.diff(F.pd(a.e||a.s),F.pd(b.e||b.s));
+    });
+    var h='';
+    items.forEach(function(ev){
+      var w=when(ev);
+      h+='<li class="'+(w.soon?'soon':'')+'"><div class="when">'+w.k+'<small>'+w.sub+'</small></div><div class="what"><span class="g">'+DOT(ev.g)+G[ev.g].n+'</span><span class="t">'+ev.t+'</span><span class="meta"><span class="pill '+ev.c+'">'+(ev.c==='ok'?'по источнику':'оценка')+'</span></span></div></li>';
+    });
+    document.getElementById('tl').innerHTML=h||'<li class="empty">Нет событий по выбранным играм.</li>';
+  }
+  var catOn={}; Object.keys(CATS).forEach(function(k){catOn[k]=true;});
+  function renderCats(){
+    var h='';
+    Object.keys(CATS).forEach(function(k){
+      h+='<button type="button" class="chip" data-c="'+k+'" aria-pressed="'+(catOn[k]?'true':'false')+'">'+CATS[k]+'</button>';
+    });
+    document.getElementById('catChips').innerHTML=h;
+  }
+  function renderFeed(){
+    var h='';
+    FEED.forEach(function(it){
+      if(!active[it.g]||!catOn[it.c]) return;
+      var post=it.p?' · <a href="https://t.me/'+CH[it.g]+'/'+it.p+'" rel="noopener">Пост</a>':'';
+      h+='<li><div class="h">'+DOT(it.g)+G[it.g].n+'<span class="pill cat">'+CATS[it.c]+'</span>'+post+'</div><div class="t">'+it.t+'</div></li>';
+    });
+    document.getElementById('feed').innerHTML=h||'<li class="empty">Ничего не найдено по выбранным фильтрам.</li>';
+  }
+  document.getElementById('catChips').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-c]'):null; if(!b) return;
+    var k=b.getAttribute('data-c'); catOn[k]=!catOn[k]; renderCats(); renderFeed();
+  });
+  document.getElementById('chips').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-k]'):null; if(!b) return;
+    var k=b.getAttribute('data-k'); active[k]=!active[k]; renderChips(); renderTl(); renderFeed();
+  });
+
+  function renderWeeks(){
+    var wi=F.weekIdx(), h='';
+    WEEKS.forEach(function(w,i){
+      var s=F.pd(w.s), e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);
+      h+='<article class="week'+(i===wi?' now':'')+'"><h3><span>'+F.fd(s)+' – '+F.fd(e)+'</span>'+(i===wi?'<span class="pill ok">эта неделя</span>':'')+'</h3>';
+      w.b.forEach(function(b){
+        var isToday=(i===wi && b.d.indexOf(F.wdi(TODAY))>-1);
+        h+='<div class="blk'+(isToday?' today':'')+'"><div class="d">'+F.dayLabel(b.d)+'</div><div><div class="gname">'+F.dotHtml(b.g)+F.gname(b.g)+'</div><div class="txt">'+b.t+'</div></div></div>';
+      });
+      h+='<p class="note" style="margin:0">'+w.note+'</p></article>';
+    });
+    document.getElementById('weeks').innerHTML=h;
+  }
+  function renderGames(){
+    var h='';
+    ORDER.forEach(function(k){
+      var g=G[k];
+      h+='<article class="gcard" style="border-left-color:'+g.c+'"><h3>'+DOT(k)+g.n+'</h3><span class="st">'+g.st+'</span><ul>'+g.notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul><span><a href="'+g.link+'" rel="noopener">Телеграм-канал</a> · <a href="'+g.site+'" rel="noopener">Официальный сайт</a></span></article>';
+    });
+    document.getElementById('games').innerHTML=h;
+  }
+  renderChips(); renderTl(); renderCats(); renderFeed(); renderWeeks(); renderGames();
+})();
+</script>
+</body>
+</html>
